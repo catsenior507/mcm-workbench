@@ -1,5 +1,7 @@
 # 美赛工作台 · MCM/ICM Workbench
 
+[![CI](https://github.com/catsenior507/mcm-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/catsenior507/mcm-workbench/actions/workflows/ci.yml)
+
 一款面向上海交通大学数学建模协会备赛场景的 DSH Host-only 插件（非 COMAP 官方产品）。它把赛前准备、选题、方法选择、本地与外部学术文献、可运行 Python 模板、论文脚手架、AI 使用记录和最终 PDF 预检串成一条可回看的流程。
 
 ## 这个版本能做什么
