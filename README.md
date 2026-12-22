@@ -93,7 +93,13 @@ reports/preflight.json / .md  审计结果
 
 ## 安装
 
-在 DSH 的插件管理界面选择本地插件目录，或使用 `plugin_manager` 的 `install_bundle` 指向本目录。安装后可以在插件详情页看到本说明，并在新会话中看到三个 `mcm-*` 技能和四个 `mcm_*` 工具。
+先获取源码：
+
+```bash
+git clone https://github.com/catsenior507/mcm-workbench.git
+```
+
+然后在 DSH 的插件管理界面选择这个本地插件目录，或使用 `plugin_manager` 的 `install_bundle` 指向该目录。安装后可以在插件详情页看到本说明，并在新会话中看到三个 `mcm-*` 技能和四个 `mcm_*` 工具。
 
 公开源码仓库：<https://github.com/catsenior507/mcm-workbench>
 
