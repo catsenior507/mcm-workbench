@@ -1,0 +1,54 @@
+{
+  "name": "@local/mcm-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unofficial MCM/ICM workbench for DeepSeek Harness: project workspace, direction and method playbooks, a provisional local literature library, a 2027 LaTeX starter, AI-use logging, and submission checks.",
+  "homepage": "https://github.com/catsenior507/mcm-workbench#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/catsenior507/mcm-workbench.git"
+  },
+  "bugs": {
+    "url": "https://github.com/catsenior507/mcm-workbench/issues"
+  },
+  "keywords": [
+    "mcm",
+    "icm",
+    "mathematical-modeling",
+    "deepseek-harness",
+    "dsh-plugin",
+    "latex"
+  ],
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.2",
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test --test-isolation=none test/mcm-workbench.test.js"
+  },
+  "license": "MIT",
+  "files": [
+    "lib",
+    "data",
+    "templates",
+    "skills",
+    "locale",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ]
+}

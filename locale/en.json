@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MCM/ICM Workbench",
+    "description": "Unofficial MCM/ICM contest workbench: creates a project workspace, loads direction and method playbooks, searches a provisional local literature seed library, writes a 2027 LaTeX starter, records AI use in one log, and checks the final PDF. Host-only; project files stay in the session workspace; this version makes no external network requests. Use mcm_project to start or resume, mcm_knowledge for playbooks/methods, mcm_literature for the seed library, and mcm_paper for compile and submission checks."
+  }
+}

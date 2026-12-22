@@ -1,0 +1,76 @@
+{
+  "contest": "MCM/ICM",
+  "edition": 2027,
+  "label": "2027 MCM/ICM",
+  "officialSource": "https://www.contest.comap.org/undergraduate/contests/mcm/instructions.html",
+  "verifiedAt": "2026-12-22",
+  "officialTimezone": "America/New_York",
+  "displayTimezone": "Asia/Shanghai",
+  "deadlines": [
+    {
+      "key": "registration",
+      "label": "报名截止",
+      "at": "2027-01-28T15:00:00-05:00"
+    },
+    {
+      "key": "start",
+      "label": "开赛",
+      "at": "2027-01-28T17:00:00-05:00"
+    },
+    {
+      "key": "workStop",
+      "label": "停止修改论文",
+      "at": "2027-02-01T20:00:00-05:00"
+    },
+    {
+      "key": "submit",
+      "label": "提交截止",
+      "at": "2027-02-01T21:00:00-05:00"
+    }
+  ],
+  "results": "2027-05-08",
+  "limits": {
+    "mainPages": 25,
+    "fileBytes": 25000000,
+    "fileBytesNote": "保守按 25,000,000 bytes 处理；官方文字为 less than 25MB。",
+    "minimumFontPt": 12,
+    "language": "English",
+    "format": "PDF"
+  },
+  "format": {
+    "pageLimitCovers": [
+      "Summary Sheet",
+      "Solution",
+      "Table of Contents",
+      "Reference List",
+      "Notes",
+      "Appendices",
+      "Code",
+      "problem-specific requirements"
+    ],
+    "summaryOnFirstPage": true,
+    "header": "Team Control Number and page number at the top of each page",
+    "anonymous": "Students, advisor, and institution names must not appear on any page",
+    "fileNaming": "Use the team control number as the PDF filename",
+    "aiReport": {
+      "title": "Report on Use of AI",
+      "placement": "after the 25-page solution",
+      "countsTowardPageLimit": false,
+      "pageLimit": null
+    }
+  },
+  "aiPolicy": {
+    "discloseToolModelPurpose": true,
+    "inlineCitationsAndReferenceList": true,
+    "verifyAccuracy": true,
+    "reportAfterSolution": true,
+    "mainReportPageLimitUnaffected": true
+  },
+  "notes": [
+    "Contest runs 2027-01-28 17:00 EST to 2027-02-01 20:00 EST; solution submission closes at 21:00 EST.",
+    "In Beijing time: open 2027-01-29 06:00, stop editing 2027-02-02 09:00, submit by 10:00.",
+    "Do not edit the paper after the work-stop time.",
+    "Do not post the problem statement, solution, or partial work publicly during the contest.",
+    "This data file is a local summary, not the official rulebook. Check the official source before submission."
+  ]
+}
