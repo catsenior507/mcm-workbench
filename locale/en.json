@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "MCM/ICM Workbench",
-    "description": "Unofficial MCM/ICM contest workbench: project workspace, 6 playbooks, 19 method cards, 8 runnable Python templates, local and external academic literature (OpenAlex/Crossref/arXiv when networkMode=keywords), a 2027 LaTeX starter, AI-use logging, and PDF preflight. Host-only; no general web search; external metadata is unreviewed. Use mcm_project to start or resume, mcm_knowledge for playbooks/methods/templates, mcm_literature for literature and BibTeX, and mcm_paper for compile and submission checks."
+    "description": "Unofficial MCM/ICM contest workbench: project workspace, 6 playbooks, 19 method cards, 8 runnable Python templates, local and external academic literature (OpenAlex/Crossref/arXiv when networkMode=keywords), a CJK-capable 2027 LaTeX starter (pdfLaTeX or XeLaTeX), AI-use logging, PDF preflight, and an authenticated web panel. No general web search; external metadata is unreviewed. Use mcm_project to start or resume, mcm_knowledge for playbooks/methods/templates, mcm_literature for literature and BibTeX, and mcm_paper for compile and submission checks."
   }
 }

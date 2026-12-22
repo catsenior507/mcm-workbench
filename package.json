@@ -1,8 +1,8 @@
 {
   "name": "@local/mcm-workbench",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Unofficial MCM/ICM workbench for DeepSeek Harness: project workspace, playbooks and methods, OpenAlex/Crossref/arXiv literature adapters, runnable Python templates, a 2027 LaTeX starter, AI-use logging, and submission checks.",
+  "description": "Unofficial MCM/ICM workbench for DeepSeek Harness: project workspace, playbooks and methods, OpenAlex/Crossref/arXiv literature adapters, runnable Python templates, a CJK-capable 2027 LaTeX starter, AI-use logging, submission checks, and an authenticated web panel.",
   "homepage": "https://github.com/catsenior507/mcm-workbench#readme",
   "repository": {
     "type": "git",
@@ -17,12 +17,15 @@
     "mathematical-modeling",
     "deepseek-harness",
     "dsh-plugin",
-    "latex"
+    "latex",
+    "xelatex",
+    "web-panel"
   ],
   "type": "module",
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
+    "./client": "./lib/client.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
@@ -30,6 +33,16 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
     }
   },
   "engines": {

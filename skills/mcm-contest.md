@@ -35,7 +35,7 @@ Use this skill whenever the user is preparing for or working on the MCM/ICM cont
 COMAP requires transparent disclosure of AI use, including the tool/model and purpose, with inline citations and reference entries in the solution. The workbench's own use is AI use too.
 
 - Do not export a report after every turn. Instead, append meaningful entries with `mcm_project action=ai-log` at natural milestones (or one consolidated entry per phase), including the model/version if known, the user-visible request, the contribution, and what the team verified.
-- Write the **AI-report fields** (purpose, query, output, verification) in English/ASCII. The separate AI report is compiled with pdfLaTeX and the starter template cannot typeset CJK characters; keep any Chinese-only notes outside those fields. The main report is also in English.
+- The **AI-report fields** (purpose, query, output, verification) may contain Chinese, Unicode, and mathematics; the separate report automatically uses XeLaTeX when it contains CJK. The main report remains in English for the contest. If a non-submission draft needs Chinese in the main report, set `latexEngine=xelatex` explicitly.
 - Record any AI tool the team used outside DSH separately in the final review. Do not claim that the plugin's log is complete if it only covers DSH.
 - At final writing time, run `mcm_paper action=ai-report` **once** to produce the separate report; then add the required inline AI citations and reference entries in the main report.
 

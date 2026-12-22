@@ -20,6 +20,7 @@ import {
 } from '../lib/literature.js';
 import {
   auditPaper,
+  containsCjk,
   generateAiReport,
   scaffoldPaper,
 } from '../lib/paper.js';
@@ -35,6 +36,11 @@ import {
   loadCodeTemplates,
   scaffoldCodeTemplate,
 } from '../lib/code-templates.js';
+import {
+  PANEL_CHANNEL,
+  createPanelRpcHandler,
+  runPanelAction,
+} from '../lib/panel-api.js';
 
 async function makeTempProject(prefix = 'mcm-workbench-test-') {
   const dir = await mkdtemp(path.join(os.tmpdir(), prefix));
@@ -260,6 +266,11 @@ test('bundled knowledge has six playbooks, nineteen method cards, and eight temp
   const templates = await listKnowledge({ type: 'template', limit: 100 });
   assert.equal(templates.total, 8);
   const methodWithTemplate = await getKnowledge('ode-parameter-estimation');
+  const templateCard = await getKnowledge('ode-parameter-estimation', { preferredKind: 'template' });
+  assert.equal(methodWithTemplate.kind, 'method');
+  assert.ok(methodWithTemplate.template);
+  assert.equal(templateCard.kind, 'template');
+  assert.equal(templateCard.item.entrypoint, methodWithTemplate.template.entrypoint);
   assert.equal(methodWithTemplate.kind, 'method');
   assert.equal(methodWithTemplate.template.id, 'ode-parameter-estimation');
 });
@@ -448,7 +459,7 @@ test('paper scaffold, AI report generation, and audit failure before compile', a
   }
 });
 
-test('AI report refuses CJK text instead of producing an uncompilable body', async () => {
+test('AI report accepts CJK text for the XeLaTeX path', async () => {
   const root = await makeTempProject();
   try {
     await initProject(root, {});
@@ -459,10 +470,13 @@ test('AI report refuses CJK text instead of producing an uncompilable body', asy
       query: '中文查询',
       output: '中文输出',
     });
-    await assert.rejects(
-      () => generateAiReport(root),
-      /CJK\/full-width characters/,
-    );
+    const report = await generateAiReport(root);
+    assert.equal(report.entries, 1);
+    const body = await readText(path.join(root, 'paper', 'ai_use_report_body.tex'));
+    assert.match(body, /中文查询/);
+    assert.match(body, /中文输出/);
+    assert.equal(containsCjk('中文'), true);
+    assert.equal(containsCjk('English only'), false);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -499,9 +513,111 @@ test('tool wrapper uses the mocked session workspace', async () => {
   }
 });
 
+test('host plugin registers the panel RPC channel with the connection service', () => {
+  let channel = '';
+  let handler;
+  let disposer;
+  const connectionCtx = {
+    connection: {
+      rpc: {
+        handle(channelName, callback) {
+          channel = channelName;
+          handler = callback;
+          return async () => {};
+        },
+      },
+    },
+    effect(callback) {
+      disposer = callback();
+    },
+  };
+  const ctx = {
+    tools: { register: () => () => {} },
+    get(name) {
+      if (name === 'skills') return { register: () => () => {} };
+      return undefined;
+    },
+    effect(callback) {
+      callback();
+    },
+    inject(services, callback) {
+      if (services.includes('connection')) callback(connectionCtx);
+    },
+  };
+  apply(ctx);
+  assert.equal(channel, '/mcm-workbench');
+  assert.equal(typeof handler, 'function');
+  assert.equal(typeof disposer, 'function');
+});
+
+test('panel API validates workspace ownership and covers the UI action payloads', async () => {
+  const root = await makeTempProject();
+  const registry = {
+    list: () => [{ id: 'workspace-test', title: 'Test workspace', path: root }],
+  };
+  const ctx = {
+    get(name) {
+      return name === 'workspaceRegistry' ? registry : undefined;
+    },
+  };
+  try {
+    await initProject(root, { problem: 'B', teamControl: '1234567' });
+    const overview = await runPanelAction(ctx, 'overview', { cwd: root });
+    assert.equal(overview.status.initialized, true);
+    assert.equal(overview.status.project.problem, 'B');
+    assert.equal(overview.workspace.id, 'workspace-test');
+    assert.deepEqual(overview.forbiddenTerms, []);
+    await assert.rejects(
+      () => runPanelAction(ctx, 'overview', { cwd: path.dirname(root) }),
+      /not inside a registered DSH workspace/,
+    );
+    const handler = createPanelRpcHandler(ctx);
+    const ownerResult = await handler('overview', { cwd: root }, new AbortController().signal, { principal: { kind: 'owner' } });
+    assert.equal(ownerResult.ok, true);
+    assert.equal(ownerResult.value.status.initialized, true);
+    const denied = await handler('overview', { cwd: root }, new AbortController().signal, { principal: { kind: 'guest' } });
+    assert.equal(denied.ok, false);
+    assert.equal(denied.error.code, 'mcm-panel/forbidden');
+    const known = await runPanelAction(ctx, 'knowledge.list', { type: 'method', limit: 1 });
+    assert.equal(known.items.length, 1);
+    const templateCard = await runPanelAction(ctx, 'knowledge.get', { id: 'ode-parameter-estimation', kind: 'template' });
+    assert.equal(templateCard.kind, 'template');
+    const changed = await runPanelAction(ctx, 'project.set', { cwd: root, problem: 'D' });
+    assert.equal(changed.project.problem, 'D');
+    const appended = await runPanelAction(ctx, 'project.aiLog', {
+      cwd: root,
+      tool: 'DeepSeek Harness',
+      model: 'panel-test',
+      purpose: 'Panel API test',
+      query: 'q',
+      output: 'o',
+    });
+    assert.ok(appended.entries >= 1);
+    const report = await runPanelAction(ctx, 'paper.aiReport', { cwd: root });
+    assert.ok(report.entries >= 1);
+    const scaffold = await runPanelAction(ctx, 'template.scaffold', { cwd: root, id: 'ode-parameter-estimation' });
+    assert.equal(scaffold.ok, true);
+    const local = await runPanelAction(ctx, 'literature.local', { limit: 1 });
+    assert.equal(local.results.length, 1);
+    const bib = await runPanelAction(ctx, 'literature.bib', { cwd: root, ids: [local.results[0].id] });
+    assert.equal(bib.ok, true);
+    assert.ok(bib.added.length >= 1);
+    const paperScaffold = await runPanelAction(ctx, 'paper.scaffold', { cwd: root });
+    assert.ok(Array.isArray(paperScaffold.skipped));
+    const audit = await runPanelAction(ctx, 'paper.audit', { cwd: root });
+    assert.equal(audit.ok, true);
+    assert.ok(['pass', 'warn', 'fail'].includes(audit.verdict));
+    assert.equal(PANEL_CHANNEL, '/mcm-workbench');
+    assert.deepEqual(await readJson(path.join(root, 'reports', 'missing-preflight.json'), { empty: true }), { empty: true });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('packaged templates carry the 2027 placeholder and identity markers', async () => {
   const main = await readText(path.join(PLUGIN_ROOT, 'templates', 'latex', 'main.tex'));
   const ai = await readText(path.join(PLUGIN_ROOT, 'templates', 'latex', 'ai_use_report.tex'));
+  const preamble = await readText(path.join(PLUGIN_ROOT, 'templates', 'latex', 'preamble.tex'));
   assert.match(main, /Team \\Team/);
   assert.match(main, /Page \\thepage/);
   assert.match(main, /MCM-TEMPLATE-PLACEHOLDER/);
@@ -509,4 +625,20 @@ test('packaged templates carry the 2027 placeholder and identity markers', async
   assert.match(main, /tabular\*/);
   assert.match(ai, /Report on Use of AI/);
   assert.match(ai, /AI Use Report — Page/);
+  assert.match(main, /\\input\{preamble\}/);
+  assert.match(ai, /\\input\{preamble\}/);
+  assert.match(preamble, /\\usepackage\{unicode-math\}/);
+  assert.match(preamble, /\\usepackage\[UTF8, scheme=plain\]\{ctex\}/);
+  assert.match(preamble, /\\usepackage\{bm\}/);
+});
+
+test('package metadata exposes the web client and its panel registration', async () => {
+  const packageJson = await readJson(path.join(PLUGIN_ROOT, 'package.json'));
+  const client = await readText(path.join(PLUGIN_ROOT, 'lib', 'client.js'));
+  assert.equal(packageJson.exports['./client'], './lib/client.js');
+  assert.equal(packageJson.dsh.client.platform, 'web');
+  assert.ok(packageJson.dsh.client.inject.includes('@deepseek-ai/dsh-client-connection'));
+  assert.match(client, /ctx\.slots\.inject\('sidebar\.panellist'/);
+  assert.match(client, /ctx\.slots\.inject\('main'/);
+  assert.match(client, /ctx\.connection\.rpc\.call\(CHANNEL/);
 });
