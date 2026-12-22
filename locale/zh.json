@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "美赛工作台",
-    "description": "非官方的 MCM/ICM 赛事工作台：建立项目工作区，读取题型与方法手册，检索暂定的本地文献种子库，生成 2027 LaTeX 论文脚手架，统一记录 AI 使用，并检查最终 PDF。Host-only；项目文件只写入当前会话工作区；当前版本不发外部网络请求。用 mcm_project 开始或查看进度，用 mcm_knowledge 读手册/方法卡，用 mcm_literature 检索种子库，用 mcm_paper 编译和交稿检查。"
+    "description": "非官方的 MCM/ICM 赛事工作台：项目工作区、6 份题型手册、19 张方法卡、8 个可运行 Python 模板、本地与外部学术文献（networkMode=keywords 时检索 OpenAlex/Crossref/arXiv）、2027 LaTeX 论文脚手架、AI 使用记录和 PDF 预检。Host-only；不调用通用网页搜索；外部元数据为待审核状态。用 mcm_project 开始或查看进度，用 mcm_knowledge 读手册/方法卡/模板，用 mcm_literature 检索文献和生成 BibTeX，用 mcm_paper 编译和交稿检查。"
   }
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -25,10 +25,124 @@ import {
 } from '../lib/paper.js';
 import { loadRules, phaseAt } from '../lib/rules.js';
 import { PLUGIN_ROOT, readJson, readText } from '../lib/util.js';
+import {
+  importExternalRecords,
+  loadExternalLibrary,
+  parseExternalId,
+  searchExternal,
+} from '../lib/external.js';
+import {
+  loadCodeTemplates,
+  scaffoldCodeTemplate,
+} from '../lib/code-templates.js';
 
 async function makeTempProject(prefix = 'mcm-workbench-test-') {
   const dir = await mkdtemp(path.join(os.tmpdir(), prefix));
   return dir;
+}
+
+function fakeResponse(body, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    async text() {
+      return typeof body === 'string' ? body : JSON.stringify(body);
+    },
+  };
+}
+
+function withFetch(handler) {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => handler(String(url));
+  return () => {
+    globalThis.fetch = original;
+  };
+}
+
+function openAlexFixture(id, doi, title, year, author, venue) {
+  return {
+    id: `https://openalex.org/${id}`,
+    doi: `https://doi.org/${doi}`,
+    title,
+    publication_year: year,
+    publication_date: `${year}-03-01`,
+    authorships: [{ author: { display_name: author } }],
+    primary_location: {
+      landing_page_url: `https://doi.org/${doi}`,
+      pdf_url: '',
+      source: { display_name: venue, host_organization_name: 'Test Publisher' },
+    },
+    biblio: { volume: '10', issue: '2', first_page: '1', last_page: '12' },
+    type: 'article',
+    ids: {},
+    cited_by_count: 3,
+    abstract_inverted_index: { An: [0], abstract: [1], follows: [2] },
+    keywords: [{ display_name: 'fairness' }],
+    relevance_score: 10,
+  };
+}
+
+function crossrefFixture(doi, title, year, given, family, venue) {
+  return {
+    DOI: doi,
+    title: [title],
+    author: [{ given, family }],
+    published: { 'date-parts': [[year, 1, 1]] },
+    'container-title': [venue],
+    type: 'journal-article',
+    URL: `https://doi.org/${doi}`,
+  };
+}
+
+function arxivFixture() {
+  const entry = `
+    <entry>
+      <id>http://arxiv.org/abs/2401.00001v1</id>
+      <title>A Preprint About Fairness</title>
+      <published>2024-01-15T00:00:00Z</published>
+      <summary>A short synthetic summary.</summary>
+      <link href="https://arxiv.org/abs/2401.00001v1" rel="alternate" type="text/html"/>
+      <link href="https://arxiv.org/pdf/2401.00001v1" rel="related" type="application/pdf" title="pdf"/>
+      <author><name>Grace Hopper</name></author>
+      <arxiv:primary_category term="cs.LG"/>
+      <category term="cs.LG"/>
+    </entry>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><feed xmlns:arxiv="http://arxiv.org/schemas/atom"><entry>${entry}</entry></feed>`;
+}
+
+function externalFetchHandler() {
+  const openAlexItems = [
+    openAlexFixture('W900', '10.1145/3616865', 'Fairness in Machine Learning: A Survey', 2024, 'Simon Caton', 'ACM Computing Surveys'),
+    openAlexFixture('W901', '10.5555/demo-article', 'Reliable Models for Fair Decisions', 2023, 'Ada Lovelace', 'Journal of Testing'),
+  ];
+  const crossrefItems = [
+    crossrefFixture('10.1145/3616865', 'Fairness in Machine Learning: A Survey', 2024, 'Simon', 'Caton', 'ACM Computing Surveys'),
+    crossrefFixture('10.5555/other', 'Cross-Source Deduplication Test', 2022, 'Alan', 'Turing', 'Journal of Tests'),
+  ];
+  const byId = {
+    W900: openAlexItems[0],
+    W901: openAlexItems[1],
+  };
+  return (input) => {
+    const url = new URL(input);
+    if (url.hostname === 'api.openalex.org') {
+      if (url.pathname.startsWith('/works/')) {
+        const id = url.pathname.split('/').pop();
+        if (byId[id]) return fakeResponse(byId[id]);
+        return fakeResponse({ error: 'not found' }, 404);
+      }
+      return fakeResponse({ meta: { notice: 'No API key' }, results: openAlexItems });
+    }
+    if (url.hostname === 'api.crossref.org') {
+      const decoded = decodeURIComponent(url.pathname);
+      if (decoded === '/works') return fakeResponse({ message: { items: crossrefItems } });
+      const match = crossrefItems.find((item) => decoded.endsWith(item.DOI));
+      if (match) return fakeResponse({ message: match });
+      return fakeResponse({ message: { error: 'not found' } }, 404);
+    }
+    if (url.hostname === 'export.arxiv.org') return fakeResponse(arxivFixture());
+    return fakeResponse({ error: 'unexpected url' }, 404);
+  };
 }
 
 test('rules phases follow the 2027 schedule', async () => {
@@ -133,16 +247,135 @@ test('project lifecycle: init, status, set, AI log, config sync', async () => {
   }
 });
 
-test('bundled knowledge has six playbooks and eighteen method cards', async () => {
+test('bundled knowledge has six playbooks, nineteen method cards, and eight templates', async () => {
   const playbooks = await listKnowledge({ type: 'playbook', limit: 100 });
   assert.equal(playbooks.total, 6);
   const methods = await listKnowledge({ type: 'method', limit: 100 });
-  assert.equal(methods.total, 18);
+  assert.equal(methods.total, 19);
   const a = await getKnowledge('A');
   assert.equal(a.kind, 'playbook');
   assert.match(a.item.title, /连续型/);
   const fairness = await listKnowledge({ query: '公平性', type: 'method' });
   assert.ok(fairness.items.some((item) => item.id === 'fairness-audit'));
+  const templates = await listKnowledge({ type: 'template', limit: 100 });
+  assert.equal(templates.total, 8);
+  const methodWithTemplate = await getKnowledge('ode-parameter-estimation');
+  assert.equal(methodWithTemplate.kind, 'method');
+  assert.equal(methodWithTemplate.template.id, 'ode-parameter-estimation');
+});
+
+test('external identifiers and external search merge academic sources', async () => {
+  assert.equal(parseExternalId('oa:W123').source, 'openalex');
+  assert.equal(parseExternalId('cr:10.1145/3616865').source, 'crossref');
+  assert.equal(parseExternalId('ax:2401.00001v1').source, 'arxiv');
+  assert.equal(parseExternalId('not-an-id'), undefined);
+  const restore = withFetch(externalFetchHandler());
+  try {
+    const result = await searchExternal({
+      query: 'fairness',
+      sources: ['openalex', 'crossref', 'arxiv'],
+      limit: 10,
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.errors.length, 0);
+    assert.equal(result.results.length, 4);
+    const duplicate = result.results.find((entry) => entry.doi === '10.1145/3616865');
+    assert.equal(duplicate.localSeedId, 'C01');
+    assert.ok(duplicate.alsoIn.some((entry) => entry.source === 'crossref'));
+    assert.equal(result.results.filter((entry) => entry.doi === '10.1145/3616865').length, 1);
+    assert.ok(result.results.some((entry) => entry.source === 'arxiv' && entry.year === 2024));
+  } finally {
+    restore();
+  }
+});
+
+test('external import persists candidates and feeds BibTeX', async () => {
+  const root = await makeTempProject();
+  const restore = withFetch(externalFetchHandler());
+  try {
+    await initProject(root, {});
+    const result = await importExternalRecords(root, [
+      'oa:W900',
+      'oa:W901',
+      'cr:10.5555/other',
+      'ax:2401.00001v1',
+    ]);
+    assert.equal(result.ok, true);
+    assert.equal(result.imported.length, 3);
+    assert.ok(result.skipped.some((item) => item.reason === 'duplicate-of-local-seed' && item.duplicateOf === 'C01'));
+
+    const library = await loadExternalLibrary(root);
+    assert.equal(library.length, 3);
+    const externalArticle = library.find((entry) => entry.id === 'oa:W901');
+    assert.equal(externalArticle.citeKey, 'lovelace2023reliable');
+    assert.equal(externalArticle.reviewStatus, 'unreviewed');
+    const got = await getLiterature(['oa:W901', 'ax:2401.00001v1'], root);
+    assert.equal(got.found.length, 2);
+
+    const bib = await importBibliography(root, ['oa:W901', 'ax:2401.00001v1']);
+    assert.deepEqual(bib.added, ['lovelace2023reliable', 'hopper2024preprint']);
+    const bibText = await readText(path.join(root, 'paper', 'refs.bib'));
+    assert.match(bibText, /@article\{lovelace2023reliable,/);
+    assert.match(bibText, /eprinttype = \{arXiv\}/);
+
+    const again = await importExternalRecords(root, ['oa:W901']);
+    assert.ok(again.skipped.some((item) => item.reason === 'already-imported'));
+  } finally {
+    restore();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('networkMode local-only blocks external search before any request', async () => {
+  const root = await makeTempProject();
+  let literatureTool;
+  try {
+    await initProject(root, { networkMode: 'local-only' });
+    const ctx = {
+      tools: {
+        register(definition) {
+          if (definition.name === 'mcm_literature') literatureTool = definition;
+          return () => {};
+        },
+      },
+      get(name) {
+        if (name === 'skills') return { register: () => () => {} };
+        if (name === 'workingDirectory') return { ensure: async () => root };
+        return undefined;
+      },
+      effect() {},
+    };
+    apply(ctx);
+    const result = await literatureTool.execute(
+      { action: 'external', query: 'fairness' },
+      { agent: {}, signal: new AbortController().signal },
+    );
+    assert.equal(result.ok, false);
+    assert.equal(result.error.code, 'MCM_NETWORK_DISABLED');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('template listing and scaffolding copy runnable starters', async () => {
+  const templates = await loadCodeTemplates();
+  assert.equal(templates.length, 8);
+  const root = await makeTempProject();
+  try {
+    await initProject(root, {});
+    const result = await scaffoldCodeTemplate(root, 'ode-parameter-estimation');
+    assert.ok(result.files.includes('main.py'));
+    assert.ok(result.files.includes('README.md'));
+    assert.match(await readText(path.join(root, 'src', 'ode-parameter-estimation', 'main.py')), /logistic ODE/);
+    await assert.rejects(
+      () => scaffoldCodeTemplate(root, 'ode-parameter-estimation'),
+      /already exists and is not empty/,
+    );
+    const forced = await scaffoldCodeTemplate(root, 'ode-parameter-estimation', { force: true });
+    assert.equal(forced.overwritten, true);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test('local seed library search, evidence, and BibTeX merge', async () => {

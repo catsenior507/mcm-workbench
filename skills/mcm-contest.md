@@ -8,7 +8,7 @@ Use this skill whenever the user is preparing for or working on the MCM/ICM cont
 - Work from the user's current session workspace. Project files live under `.mcm/`, `paper/`, `refs/`, `results/`, and `reports/`.
 - The team makes the substantive modeling, scope, and policy choices. Present options and trade-offs; do not silently replace the team's judgment.
 - Never fabricate a reference, author, DOI, data value, result, or verification. If a fact is not in the recorded artifacts, say it is unverified.
-- Do not use general web search to look for problem solutions, ideas from other people, or public discussion of the contest problem. During the contest, that can violate COMAP rules. This first plugin version searches only its local seed library and does not make external network requests.
+- Do not use general web search to look for problem solutions, ideas from other people, or public discussion of the contest problem. During the contest, that can violate COMAP rules. The plugin's external action is limited to the academic indexes OpenAlex, Crossref, and arXiv; it sends only the topic-keyword query and requires project `networkMode=keywords`. Set `networkMode=local-only` to disable all external requests.
 - Do not auto-submit. The team submits through COMAP's form.
 - The 2027 work-stop time is 2027-02-02 09:00 Beijing time (20:00 EST on 2027-02-01). Do not edit after that. Submission closes one hour later.
 
@@ -24,10 +24,11 @@ Use this skill whenever the user is preparing for or working on the MCM/ICM cont
 1. **Read the actual problem statement first.** Extract the required deliverables (summary, model, memo/letter, recommendations, etc.) and the data supplied by COMAP. Do not rely on memory of a previous year's problem.
 2. **Match a direction, not a predicted topic.** Call `mcm_knowledge action=list type=playbook` and read the most relevant playbook with `mcm_knowledge action=get`. Use problem fingerprints and data needs, not just the A–F label.
 3. **Compare routes before building.** Use `mcm_knowledge action=list type=method` and read two or three candidate method cards. Give the team a short comparison: assumptions, data needs, validation, compute cost, and failure modes. Then implement the team's chosen route.
-4. **Search the local seed library before relying on memory.** Use `mcm_literature action=search`, then `mcm_literature action=get`. Read the PDF in the workspace when available. Record only claims actually checked with `mcm_literature action=evidence`.
-5. **Compute with the workspace.** Keep raw data immutable, scripts under `src/`, results under `results/`, figures under `figures/`, and parameters recorded. Prefer a Runnable baseline before an elaborate method. Use the seed library and method card as guidance, not as a substitute for implementing and checking the model on the actual problem data.
-6. **Use explicit validation.** Report what was fitted, what was held out, what was checked for feasibility, and what sensitivity or robustness analysis was run. If the team did not do a check, say so.
-7. **Keep a traceable evidence trail.** Use `mcm_literature action=evidence` for claims tied to papers and keep the numeric results needed by the paper in files the paper can reference.
+4. **Instantiate a runnable starter when one exists.** After choosing a method, run `mcm_knowledge action=scaffold id=<method-id>` to copy its Python template to `src/<id>/`. The templates use synthetic data and are starting points; replace the data loaders, assumptions, and parameters.
+5. **Search the local seed library before relying on memory.** Use `mcm_literature action=search`, then `mcm_literature action=get`. For missing topics, use `mcm_literature action=external` with short English keywords, then `mcm_literature action=import` for the selected IDs. Read the PDF or version of record when available. Record only claims actually checked with `mcm_literature action=evidence`.
+6. **Compute with the workspace.** Keep raw data immutable, scripts under `src/`, results under `results/`, figures under `figures/`, and parameters recorded. Prefer a runnable baseline before an elaborate method. Use the seed library, method cards, and templates as guidance, not as a substitute for implementing and checking the model on the actual problem data.
+7. **Use explicit validation.** Report what was fitted, what was held out, what was checked for feasibility, and what sensitivity or robustness analysis was run. If the team did not do a check, say so.
+8. **Keep a traceable evidence trail.** Use `mcm_literature action=evidence` for claims tied to papers and keep the numeric results needed by the paper in files the paper can reference.
 
 ## AI-use record
 

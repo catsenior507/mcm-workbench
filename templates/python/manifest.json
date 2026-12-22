@@ -1,0 +1,90 @@
+[
+  {
+    "id": "ode-parameter-estimation",
+    "methodId": "ode-parameter-estimation",
+    "direction": "A",
+    "title": "ODE 参数拟合与留出验证",
+    "summary": "用带噪声的逻辑斯蒂 ODE 数据做有界最小二乘、残差 bootstrap 和按时间留出验证。",
+    "entrypoint": "main.py",
+    "dependencies": ["numpy", "scipy", "matplotlib"],
+    "outputs": ["results/ode-parameter-estimation/summary.json", "figures/ode-parameter-estimation/fit.png"],
+    "tags": ["ODE", "参数估计", "bootstrap", "留出验证"]
+  },
+  {
+    "id": "heat-energy-balance",
+    "methodId": "heat-energy-balance",
+    "direction": "A",
+    "title": "单区热平衡、遮阳与围护情景",
+    "summary": "小时级准稳态热平衡，比较基准/遮阳/围护改造，并做单参数敏感性。",
+    "entrypoint": "main.py",
+    "dependencies": ["numpy", "matplotlib"],
+    "outputs": ["results/heat-energy-balance/summary.json", "figures/heat-energy-balance/scenarios.png", "figures/heat-energy-balance/sensitivity.png"],
+    "tags": ["能量平衡", "建筑", "遮阳", "情景"]
+  },
+  {
+    "id": "milp-cpsat",
+    "methodId": "milp-cpsat",
+    "direction": "B",
+    "title": "多期生产/启动成本 MILP",
+    "summary": "用 SciPy 自带的 HiGHS MILP 求解器做生产、库存和启动决策，并运行 85% 产能情景。",
+    "entrypoint": "main.py",
+    "dependencies": ["numpy", "scipy", "matplotlib"],
+    "outputs": ["results/milp-cpsat/summary.json", "figures/milp-cpsat/plan.png"],
+    "tags": ["MILP", "生产计划", "库存", "HiGHS"]
+  },
+  {
+    "id": "network-flow",
+    "methodId": "network-flow",
+    "direction": "B",
+    "title": "网络最大流、最短路与中心性",
+    "summary": "在有向容量/成本网络上计算最大流、最小割、最短路和 betweenness。",
+    "entrypoint": "main.py",
+    "dependencies": ["networkx", "matplotlib"],
+    "outputs": ["results/network-flow/summary.json", "figures/network-flow/network.png"],
+    "tags": ["网络流", "最短路", "最小割", "中心性"]
+  },
+  {
+    "id": "time-series-forecasting",
+    "methodId": "time-series-forecasting",
+    "direction": "C",
+    "title": "时间序列基线与滚动起点验证",
+    "summary": "比较季节朴素基线与 Holt-Winters，所有验证折都按时间顺序切分。",
+    "entrypoint": "main.py",
+    "dependencies": ["numpy", "statsmodels", "matplotlib"],
+    "outputs": ["results/time-series-forecasting/summary.json", "figures/time-series-forecasting/forecast.png"],
+    "tags": ["时间序列", "Holt-Winters", "滚动验证", "基线"]
+  },
+  {
+    "id": "regression-glm",
+    "methodId": "regression-glm",
+    "direction": "C",
+    "title": "GLM、聚类稳健标准误与分组验证",
+    "summary": "二项 GLM 加组内聚类稳健标准误，对比随机 KFold 与 GroupKFold 的 AUC。",
+    "entrypoint": "main.py",
+    "dependencies": ["numpy", "pandas", "statsmodels", "scikit-learn", "matplotlib"],
+    "outputs": ["results/regression-glm/summary.json", "figures/regression-glm/validation.png"],
+    "tags": ["回归", "GLM", "聚类稳健", "GroupKFold"]
+  },
+  {
+    "id": "classification-clustering",
+    "methodId": "classification-clustering",
+    "direction": "C",
+    "title": "分类误差/校准与 KMeans 聚类",
+    "summary": "在分层训练测试切分上报告分类指标、Brier、校准曲线，并用轮廓系数选择聚类数。",
+    "entrypoint": "main.py",
+    "dependencies": ["numpy", "scikit-learn", "matplotlib"],
+    "outputs": ["results/classification-clustering/summary.json", "figures/classification-clustering/classification.png", "figures/classification-clustering/clustering.png"],
+    "tags": ["分类", "校准", "聚类", "轮廓系数"]
+  },
+  {
+    "id": "global-sensitivity-analysis",
+    "methodId": "global-sensitivity-analysis",
+    "direction": "X",
+    "title": "Monte Carlo 与 Sobol 全局敏感性",
+    "summary": "用 Saltelli/Sobol 设计传播五个不确定性输入，估计一阶与总阶方差贡献。",
+    "entrypoint": "main.py",
+    "dependencies": ["numpy", "scipy", "matplotlib"],
+    "outputs": ["results/global-sensitivity-analysis/summary.json", "figures/global-sensitivity-analysis/npv.png", "figures/global-sensitivity-analysis/sobol.png"],
+    "tags": ["全局敏感性", "Sobol", "Monte Carlo", "不确定性"]
+  }
+]
