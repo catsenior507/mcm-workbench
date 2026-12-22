@@ -311,6 +311,8 @@ test('external import persists candidates and feeds BibTeX', async () => {
     assert.equal(externalArticle.reviewStatus, 'unreviewed');
     const got = await getLiterature(['oa:W901', 'ax:2401.00001v1'], root);
     assert.equal(got.found.length, 2);
+    assert.equal(got.found[0].reviewStatus, 'unreviewed');
+    assert.equal(got.found[1].reviewStatus, 'unreviewed');
 
     const bib = await importBibliography(root, ['oa:W901', 'ax:2401.00001v1']);
     assert.deepEqual(bib.added, ['lovelace2023reliable', 'hopper2024preprint']);
